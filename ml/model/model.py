@@ -13,6 +13,7 @@
 - `forecast_q4_autoregressive` выполняет векторизованный 3-шаговый прогноз на 2025-10, 2025-11, 2025-12.
 """
 
+import copy
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Union
 
@@ -51,8 +52,22 @@ CAT_FEATURES: List[str] = [
     "region", "employment_type", "education_level", "marital_status", "housing_type",
 ]
 
-RIDGE_NUM_COLS: List[str] = NUM_FEATURES_COMMON + CYCLIC_TIME_COLS
+RAW_RUBLE_COLS: List[str] = [
+    "hist_mean_spend", "user_hist_spend_mo", "lag_1", "lag_2", "lag_3", "roll_mean_3",
+]
+RIDGE_NUM_COLS: List[str] = [c for c in NUM_FEATURES_COMMON if c not in RAW_RUBLE_COLS] + CYCLIC_TIME_COLS
 CB_ALL_COLS: List[str] = NUM_FEATURES_COMMON + RAW_TIME_COLS + CAT_FEATURES
+ALL_MODEL_COLS: List[str] = NUM_FEATURES_COMMON + CYCLIC_TIME_COLS + RAW_TIME_COLS + CAT_FEATURES
+
+
+def _clone_cb_pipe(cb_pipe: Pipeline) -> Pipeline:
+    """Безопасное клонирование Pipeline с CatBoostRegressor для sklearn 1.6+."""
+    prep_clone = clone(cb_pipe.named_steps["preprocess"])
+    cb_params = copy.deepcopy(cb_pipe.named_steps["model"].get_params(deep=False))
+    return Pipeline([
+        ("preprocess", prep_clone),
+        ("model", CatBoostRegressor(**cb_params)),
+    ])
 
 
 def prepare_spend_types(df: pd.DataFrame) -> pd.DataFrame:
@@ -122,21 +137,34 @@ class HybridSpendPipeline(BaseEstimator, RegressorMixin):
     def fit(self, X: pd.DataFrame, y: np.ndarray) -> "HybridSpendPipeline":
         r_default, cb_default = build_spend_pipes()
         self.ridge_pipe_ = clone(self.ridge_pipe) if self.ridge_pipe is not None else r_default
-        self.cb_pipe_ = clone(self.cb_pipe) if self.cb_pipe is not None else cb_default
+        self.cb_pipe_ = _clone_cb_pipe(self.cb_pipe) if self.cb_pipe is not None else cb_default
 
-        y_log = np.log1p(np.clip(y, 0.0, None))
+        y_pos = np.clip(y, 0.0, None)
+        y_log = np.log1p(y_pos)
+        self.max_log_ = float(max(np.max(y_log), 1.0))
+
         self.ridge_pipe_.fit(X, y_log)
         ridge_log = self.ridge_pipe_.predict(X)
-        self.ridge_smear_ = float(np.clip(np.mean(np.exp(np.clip(y_log - ridge_log, -4.0, 4.0))), 0.85, 2.5))
+        r_raw = np.expm1(np.clip(ridge_log, 0.0, self.max_log_))
+        self.ridge_smear_ = float(
+            np.clip(np.dot(r_raw, y_pos) / max(float(np.dot(r_raw, r_raw)), 1.0), 0.5, 1.5)
+        )
 
         detrended = y_log - ridge_log
         self.cb_pipe_.fit(X, detrended)
         full_log = ridge_log + self.cb_pipe_.predict(X)
-        self.smear_ = float(np.clip(np.mean(np.exp(np.clip(y_log - full_log, -4.0, 4.0))), 0.85, 2.5))
+        c_raw = np.expm1(np.clip(full_log, 0.0, self.max_log_))
+        self.smear_ = float(
+            np.clip(np.dot(c_raw, y_pos) / max(float(np.dot(c_raw, c_raw)), 1.0), 0.5, 1.5)
+        )
         return self
 
     def predict_log(self, X: pd.DataFrame) -> np.ndarray:
-        return self.ridge_pipe_.predict(X) + self.cb_pipe_.predict(X)
+        return np.clip(
+            self.ridge_pipe_.predict(X) + self.cb_pipe_.predict(X),
+            0.0,
+            self.max_log_ + 0.25,
+        )
 
     def predict(self, X: pd.DataFrame) -> np.ndarray:
         """Прогноз месячных трат клиента в категории (в рублях)."""
@@ -144,8 +172,9 @@ class HybridSpendPipeline(BaseEstimator, RegressorMixin):
 
     def predict_components(self, X: pd.DataFrame) -> Dict[str, np.ndarray]:
         """Возвращает прогнозы в рублях для Ridge-ветки и итогового гибрида (для сравнения в таблице)."""
-        r_log = self.ridge_pipe_.predict(X)
-        c_log = r_log + self.cb_pipe_.predict(X)
+        r_raw_log = self.ridge_pipe_.predict(X)
+        r_log = np.clip(r_raw_log, 0.0, self.max_log_ + 0.25)
+        c_log = np.clip(r_raw_log + self.cb_pipe_.predict(X), 0.0, self.max_log_ + 0.25)
         return {
             "ridge": np.clip(np.expm1(r_log) * self.ridge_smear_, 0.0, None),
             "common": np.clip(np.expm1(c_log) * self.smear_, 0.0, None),
@@ -205,7 +234,7 @@ def forecast_q4_autoregressive(
         cur["log_hist_mean"] = np.log1p(cur["hist_mean_spend"])
         cur["hist_zero_flag"] = (cum_spend == 0).astype("float64")
         cur["hist_active_share"] = cum_active / np.maximum(past_months, 1.0)
-        cur["trend_vs_hist"] = cur["roll_mean_3"] / (cur["hist_mean_spend"] + 1.0)
+        cur["trend_vs_hist"] = (cur["roll_mean_3"] / (cur["hist_mean_spend"] + 1.0)).clip(0.0, 5.0)
 
         cur["_cum_tmp"] = cum_spend
         cur["_disc_tmp"] = cum_spend * is_disc

@@ -12,6 +12,7 @@
   и считает `deltaS_q4`, `cashback_q4`, `score_q4` и точную цену в бюджете `budget_q4`.
 """
 
+import copy
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Union
 
@@ -49,6 +50,8 @@ UPLIFT_TREAT_COLS: List[str] = [
 ]
 
 UPLIFT_NUM_COLS: List[str] = UPLIFT_NUM_BASE + UPLIFT_TREAT_COLS
+UPLIFT_RAW_RUBLE_COLS: List[str] = ["s0_base", "avg_check_cat_2024", "lag1_org"]
+UPLIFT_RIDGE_NUM_COLS: List[str] = [c for c in UPLIFT_NUM_COLS if c not in UPLIFT_RAW_RUBLE_COLS]
 
 UPLIFT_CAT_COLS: List[str] = [
     "category_id", "biz_group", "segment", "gender",
@@ -56,6 +59,16 @@ UPLIFT_CAT_COLS: List[str] = [
 ]
 
 UPLIFT_ALL_COLS: List[str] = UPLIFT_NUM_COLS + UPLIFT_CAT_COLS
+
+
+def _clone_cb_pipe(cb_pipe: Pipeline) -> Pipeline:
+    """Безопасное клонирование Pipeline с CatBoostRegressor для sklearn 1.6+."""
+    prep_clone = clone(cb_pipe.named_steps["preprocess"])
+    cb_params = copy.deepcopy(cb_pipe.named_steps["model"].get_params(deep=False))
+    return Pipeline([
+        ("preprocess", prep_clone),
+        ("model", CatBoostRegressor(**cb_params)),
+    ])
 
 
 def add_uplift_features(df: pd.DataFrame) -> pd.DataFrame:
@@ -92,7 +105,7 @@ def build_uplift_pipes(
     """Создаёт `ridge_pipe` и `cb_pipe` (с монотонностью по rate_pct >= 0) для моделирования uplift."""
     ridge_preprocess = ColumnTransformer(
         transformers=[
-            ("num", Pipeline([("imp", SimpleImputer(strategy="median")), ("sc", StandardScaler())]), UPLIFT_NUM_COLS),
+            ("num", Pipeline([("imp", SimpleImputer(strategy="median")), ("sc", StandardScaler())]), UPLIFT_RIDGE_NUM_COLS),
             ("cat", OneHotEncoder(handle_unknown="ignore"), UPLIFT_CAT_COLS),
         ],
         remainder="drop",
@@ -164,23 +177,30 @@ class EmpiricalRateBaseline(BaseEstimator, RegressorMixin):
 
 
 class RidgeUpliftModel(BaseEstimator, RegressorMixin):
-    """Линейная модель лог-аплифта с калибровкой смещения (Duan smearing)."""
+    """Линейная модель лог-аплифта с калибровкой смещения в рублях."""
 
     def __init__(self, ridge_pipe: Optional[Pipeline] = None):
         self.ridge_pipe = ridge_pipe
 
     def fit(self, X: pd.DataFrame, y_spend: np.ndarray) -> "RidgeUpliftModel":
         self.pipe_ = clone(self.ridge_pipe) if self.ridge_pipe is not None else build_uplift_pipes()[0]
-        y_log = np.log1p(np.clip(y_spend, 0.0, None))
+        y_pos = np.clip(y_spend, 0.0, None)
+        y_log = np.log1p(y_pos)
         log_s0 = X["log_s0_base"].to_numpy(dtype=float)
+        self.max_log_ = float(max(np.max(y_log), 1.0))
+
         y_uplift = y_log - log_s0
         self.pipe_.fit(X, y_uplift)
-        pred_log = log_s0 + self.pipe_.predict(X)
-        self.smear_ = float(np.clip(np.mean(np.exp(np.clip(y_log - pred_log, -4.0, 4.0))), 0.85, 2.5))
+        pred_log = np.clip(log_s0 + np.clip(self.pipe_.predict(X), 0.0, None), 0.0, self.max_log_ + 0.5)
+        raw = np.expm1(pred_log)
+        self.smear_ = float(
+            np.clip(np.dot(raw, y_pos) / max(float(np.dot(raw, raw)), 1.0), 0.5, 1.5)
+        )
         return self
 
     def predict_log(self, X: pd.DataFrame) -> np.ndarray:
-        return X["log_s0_base"].to_numpy(dtype=float) + np.clip(self.pipe_.predict(X), 0.0, None)
+        raw_log = X["log_s0_base"].to_numpy(dtype=float) + np.clip(self.pipe_.predict(X), 0.0, None)
+        return np.clip(raw_log, 0.0, self.max_log_ + 0.5)
 
     def predict(self, X: pd.DataFrame) -> np.ndarray:
         s0 = X["s0_base"].to_numpy(dtype=float)
@@ -205,27 +225,33 @@ class HybridUpliftPipeline(BaseEstimator, RegressorMixin):
     def fit(self, X: pd.DataFrame, y_spend: np.ndarray) -> "HybridUpliftPipeline":
         r_def, cb_def = build_uplift_pipes()
         self.ridge_pipe_ = clone(self.ridge_pipe) if self.ridge_pipe is not None else r_def
-        self.cb_pipe_ = clone(self.cb_pipe) if self.cb_pipe is not None else cb_def
+        self.cb_pipe_ = _clone_cb_pipe(self.cb_pipe) if self.cb_pipe is not None else cb_def
 
-        y_log = np.log1p(np.clip(y_spend, 0.0, None))
+        y_pos = np.clip(y_spend, 0.0, None)
+        y_log = np.log1p(y_pos)
         log_s0 = X["log_s0_base"].to_numpy(dtype=float)
-        y_uplift = y_log - log_s0
+        self.max_log_ = float(max(np.max(y_log), 1.0))
 
+        y_uplift = y_log - log_s0
         self.ridge_pipe_.fit(X, y_uplift)
         ridge_uplift = self.ridge_pipe_.predict(X)
         residuals = y_uplift - ridge_uplift
 
         self.cb_pipe_.fit(X, residuals)
         full_uplift = np.clip(ridge_uplift + self.cb_pipe_.predict(X), 0.0, None)
-        full_log = log_s0 + full_uplift
-        self.smear_ = float(np.clip(np.mean(np.exp(np.clip(y_log - full_log, -4.0, 4.0))), 0.85, 2.5))
+        full_log = np.clip(log_s0 + full_uplift, 0.0, self.max_log_ + 0.5)
+        raw = np.expm1(full_log)
+        self.smear_ = float(
+            np.clip(np.dot(raw, y_pos) / max(float(np.dot(raw, raw)), 1.0), 0.5, 1.5)
+        )
         return self
 
     def predict_uplift_log(self, X: pd.DataFrame) -> np.ndarray:
         return np.clip(self.ridge_pipe_.predict(X) + self.cb_pipe_.predict(X), 0.0, None)
 
     def predict_log(self, X: pd.DataFrame) -> np.ndarray:
-        return X["log_s0_base"].to_numpy(dtype=float) + self.predict_uplift_log(X)
+        raw_log = X["log_s0_base"].to_numpy(dtype=float) + self.predict_uplift_log(X)
+        return np.clip(raw_log, 0.0, self.max_log_ + 0.5)
 
     def predict(self, X: pd.DataFrame) -> np.ndarray:
         """Прогноз месячных трат клиента в категории при акции `X['rate_pct']`."""

@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Кешбэк-аналитика · Портфель Q4 2025</title>
+  <style>
+    :root {
+      --bg: #eceef0;
+      --card: #ffffff;
+      --card-soft: #f5f6f8;
+      --dark: #1c2026;
+      --dark-muted: #9aa3b2;
+      --border: #e3e6ea;
+      --text: #181c22;
+      --muted: #76808f;
+      --mint: #5be37c;
+      --mint-deep: #16a34a;
+      --mint-bg: #e7f9ec;
+      --red: #ef4444;
+      --red-bg: #fee2e2;
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+    }
+    .num { font-variant-numeric: tabular-nums; }
+
+    .shell {
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 18px 22px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Top navigation bar matching minimalist bento UI */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 4px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: var(--dark);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      font-weight: 800;
+    }
+    .top-center {
+      display: inline-flex;
+      background: #e2e5e9;
+      padding: 4px;
+      border-radius: 999px;
+      gap: 4px;
+    }
+    .tab-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 7px 15px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn.active {
+      background: var(--dark);
+      color: #ffffff;
+    }
+    .top-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--mint-deep);
+    }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--mint-deep); }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+    .btn:hover { background: #f8fafc; }
+    .btn:active { transform: translateY(1px); }
+    .btn.dark {
+      background: var(--dark);
+      color: #ffffff;
+      border-color: var(--dark);
+    }
+    .btn.dark:hover { background: #2a3038; }
+    .btn:disabled { opacity: 0.55; cursor: wait; }
+
+    /* Cards & Bento Grid */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+    }
+    .card.dark {
+      background: var(--dark);
+      color: #ffffff;
+    }
+
+    .top-bento {
+      display: grid;
+      grid-template-columns: 1.55fr 0.85fr 0.72fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    @media (max-width: 1120px) {
+      .top-bento { grid-template-columns: 1fr 1fr; }
+      .hero-wrap { grid-column: span 2; }
+    }
+    @media (max-width: 720px) {
+      .top-bento { grid-template-columns: 1fr; }
+      .hero-wrap { grid-column: span 1; }
+    }
+
+    .hero-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      justify-content: space-between;
+    }
+    .hero-card {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .hero-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .hero-num {
+      font-size: 46px;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      line-height: 1;
+    }
+    .hero-num .sub-unit {
+      color: #b4bac4;
+      font-weight: 600;
+      font-size: 32px;
+    }
+
+    /* 4 mini KPI cards inside left column matching screenshot */
+    .mini-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 780px) {
+      .mini-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .mini-kpi {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 14px 15px;
+      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .mini-kpi-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .mini-kpi-val {
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .mini-kpi-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .delta-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--mint-bg);
+      color: var(--mint-deep);
+      white-space: nowrap;
+    }
+
+    /* Scenario Drawer */
+    .scenario-drawer {
+      display: none;
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      border: 1px solid #d5dbe3;
+    }
+    .scenario-drawer.open { display: block; }
+    .sliders-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+    @media (max-width: 960px) { .sliders-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 560px) { .sliders-grid { grid-template-columns: 1fr; } }
+    .slider-item {
+      background: var(--card-soft);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .slider-item input[type="range"] { width: 100%; accent-color: var(--dark); cursor: pointer; }
+
+    /* Pie Card */
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      margin: 0 0 2px;
+    }
+    .card-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 0;
+    }
+    .pie-layout {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 12px;
+    }
+    .pie-svg-wrap { width: 136px; flex-shrink: 0; position: relative; }
+    .pie-legend {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+    .pie-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      padding: 4px 7px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+    .pie-row:hover, .pie-row.active { background: var(--card-soft); }
+    .pie-row.active { outline: 1px solid var(--mint-deep); }
+    .pie-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .pie-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .pie-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+
+    /* Dark Budget Gauge Card matching screenshot top-right */
+    .gauge-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .gauge-pct {
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin: 8px 0 2px;
+    }
+    .gauge-sub { font-size: 12px; color: var(--dark-muted); }
+    .gauge-footer {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--dark-muted);
+      border-top: 1px solid rgba(255,255,255,0.08);
+      padding-top: 10px;
+      margin-top: 6px;
+    }
+
+    /* Lower Bento Row: Main Timeline Chart (left) + Filterable Users Panel (right) */
+    .main-bento {
+      display: grid;
+      grid-template-columns: 1.55fr 0.95fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    @media (max-width: 1080px) {
+      .main-bento { grid-template-columns: 1fr; }
+    }
+
+    .chart-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
+    .chart-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .chart-legend {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+    .swatch { width: 10px; height: 10px; border-radius: 3px; }
+
+    .svg-box { position: relative; width: 100%; }
+    svg { width: 100%; height: auto; display: block; overflow: visible; }
+    .tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: var(--dark);
+      color: #ffffff;
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 12px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+      display: none;
+      z-index: 30;
+      white-space: nowrap;
+    }
+
+    .chart-metrics-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      margin-top: 8px;
+    }
+    .cm-label { font-size: 11.5px; color: var(--muted); }
+    .cm-val { font-size: 16px; font-weight: 700; margin-top: 2px; }
+
+    /* Users Contribution Panel (Right side of main chart) */
+    .users-card {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 540px;
+    }
+    .users-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .filters-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+    .ctrl {
+      width: 100%;
+      background: var(--card-soft);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-family: inherit;
+    }
+    .ctrl-full { grid-column: span 2; }
+    .users-list {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+      flex: 1;
+    }
+    .user-row {
+      background: var(--card-soft);
+      border: 1px solid transparent;
+      border-radius: 13px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+    .user-row:hover { border-color: #cbd5e1; background: #ffffff; }
+    .user-id { font-size: 13px; font-weight: 700; }
+    .user-meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .offer-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 6px;
+    }
+    .offer-tag {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .user-right {
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .user-ds {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--mint-deep);
+    }
+    .user-score {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 60;
+      background: var(--dark);
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      display: none;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.25);
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">K</div>
+        <span>Кешбэк-аналитика · Портфель Q4 2025</span>
+      </div>
+      <div class="top-center">
+        <button id="tabOverview" class="tab-btn active" type="button">Обзор</button>
+        <button id="tabScenario" class="tab-btn" type="button">Сценарий MILP</button>
+      </div>
+      <div class="top-right">
+        <span id="valPill" class="status-pill"><span class="status-dot"></span>Проверка сабмита...</span>
+        <a class="btn dark" href="/api/v1/submission" download="submission.csv">⬇ Скачать submission.csv</a>
+      </div>
+    </header>
+
+    <section id="scenarioDrawer" class="scenario-drawer">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div>
+          <strong style="font-size:14px;">Параметры оптимизации MILP (What-If симуляция)</strong>
+          <div class="card-sub">Мгновенно пересчитывает оптимальные ставки {1..10}% и обновляет графики, пирог и вклад пользователей</div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button id="resetBtn" class="btn" type="button">По умолчанию</button>
+          <button id="optimizeBtn" class="btn dark" type="button">Пересчитать портфель</button>
+        </div>
+      </div>
+      <div class="sliders-grid">
+        <div class="slider-item">
+          <div class="slider-head"><span>Бюджет (от 2024 3м)</span><span id="budgetShareVal" class="num">0.25%</span></div>
+          <input id="budgetShareInput" type="range" min="0.05" max="1.00" step="0.05" value="0.25" />
+        </div>
+        <div class="slider-item">
+          <div class="slider-head"><span>Вес маржинальности λ</span><span id="lambdaVal" class="num">0.30</span></div>
+          <input id="lambdaInput" type="range" min="0.00" max="1.00" step="0.05" value="0.30" />
+        </div>
+        <div class="slider-item">
+          <div class="slider-head"><span>Эластичность отклика</span><span id="upliftScaleVal" class="num">1.00×</span></div>
+          <input id="upliftScaleInput" type="range" min="0.50" max="1.50" step="0.05" value="1.00" />
+        </div>
+        <div class="slider-item">
+          <div class="slider-head"><span>Категорий на клиента</span><span id="maxCatsVal" class="num">3</span></div>
+          <input id="maxCatsInput" type="range" min="1" max="5" step="1" value="3" />
+        </div>
+      </div>
+    </section>
+
+    <section class="top-bento">
+      <div class="hero-wrap">
+        <div class="card hero-card">
+          <div class="hero-top">
+            <div>
+              <div class="hero-label">Общая сумма прироста оборота (ΔS в Q4 2025)</div>
+              <div id="heroDeltaS" class="hero-num num">—</div>
+            </div>
+            <button id="toggleScenarioBtn" class="btn dark" type="button">+ Сценарий</button>
+          </div>
+        </div>
+
+        <div class="mini-kpis">
+          <div class="mini-kpi">
+            <div class="mini-kpi-top">
+              <span class="mini-kpi-val num" id="kpiScore">—</span>
+              <span class="delta-pill" id="kpiScorePill">Score</span>
+            </div>
+            <div class="mini-kpi-sub">Чистая прибыль кейса</div>
+          </div>
+          <div class="mini-kpi">
+            <div class="mini-kpi-top">
+              <span class="mini-kpi-val num" id="kpiCashback">—</span>
+            </div>
+            <div class="mini-kpi-sub">Выплата кешбэка Q4</div>
+          </div>
+          <div class="mini-kpi">
+            <div class="mini-kpi-top">
+              <span class="mini-kpi-val num" id="kpiUsers">—</span>
+              <span class="delta-pill" id="kpiOffersPill">—</span>
+            </div>
+            <div class="mini-kpi-sub">Клиентов с офферами</div>
+          </div>
+          <div class="mini-kpi">
+            <div class="mini-kpi-top">
+              <span class="mini-kpi-val num" id="kpiRoi">—</span>
+              <span class="delta-pill">ROI</span>
+            </div>
+            <div class="mini-kpi-sub">Score на 1 ₽ кешбэка</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+          <div>
+            <h3 class="card-title">Лучшие категории кешбэка</h3>
+            <p class="card-sub">Доля в чистом Score (клик — фильтр)</p>
+          </div>
+          <button id="clearPieFilter" class="btn" type="button" style="display:none; padding:4px 10px; font-size:11px;">Сбросить</button>
+        </div>
+        <div class="pie-layout">
+          <div class="pie-svg-wrap">
+            <svg id="pieSvg" viewBox="0 0 140 140"></svg>
+          </div>
+          <div id="pieLegend" class="pie-legend"></div>
+        </div>
+      </div>
+
+      <div class="card dark gauge-card">
+        <div>
+          <div style="font-size:12.5px; color:var(--dark-muted); font-weight:600;">Использование бюджета кешбэка</div>
+          <div id="gaugePct" class="gauge-pct num">—</div>
+          <div id="gaugeAmounts" class="gauge-sub num">— из —</div>
+        </div>
+        <svg id="gaugeSvg" viewBox="0 0 220 112" style="margin-top:6px;"></svg>
+        <div class="gauge-footer">
+          <span id="gaugeSolver">● HiGHS Optimal</span>
+          <span>Лимит 0.25%</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="main-bento">
+      <div class="card chart-card">
+        <div class="chart-head">
+          <div>
+            <h3 class="card-title" style="font-size:16px;">Общий график трат: без кешбэка vs с кешбэком</h3>
+            <p class="card-sub">Факт органики 2024–Q3 2025 и прогноз на Q4 2025 с учётом выдачи кешбэка (S0 + ΔS)</p>
+          </div>
+          <div class="chart-legend">
+            <span class="legend-item"><span class="swatch" style="background:#cbd5e1;"></span>Без кешбэка (S0)</span>
+            <span class="legend-item"><span class="swatch" style="background:var(--mint);"></span>Прирост с кешбэком (+ΔS)</span>
+          </div>
+        </div>
+
+        <div class="svg-box">
+          <svg id="timelineSvg" viewBox="0 0 780 280"></svg>
+          <div id="timelineTooltip" class="tooltip"></div>
+        </div>
+
+        <div class="chart-metrics-row num">
+          <div>
+            <div class="cm-label">Прогноз Q4 без кешбэка (S0)</div>
+            <div id="cmOrg" class="cm-val">—</div>
+          </div>
+          <div>
+            <div class="cm-label">Прогноз Q4 с кешбэком (S0 + ΔS)</div>
+            <div id="cmWithCb" class="cm-val" style="color:var(--mint-deep);">—</div>
+          </div>
+          <div>
+            <div class="cm-label">Дополнительный оборот от кешбэка</div>
+            <div id="cmUplift" class="cm-val">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card users-card">
+        <div class="users-head">
+          <div>
+            <h3 class="card-title" style="font-size:15px;">Вклад пользователей</h3>
+            <p id="usersCounter" class="card-sub num">Топ клиентов по Score и ΔS</p>
+          </div>
+          <button id="resetUserFilters" class="btn" type="button" style="padding:5px 10px; font-size:11.5px;">Сброс</button>
+        </div>
+
+        <div class="filters-grid">
+          <input id="userSearch" class="ctrl ctrl-full" type="search" placeholder="Поиск по user_id, региону, категории..." />
+          <select id="segFilter" class="ctrl"><option value="">Все сегменты</option></select>
+          <select id="catFilter" class="ctrl"><option value="">Все категории</option></select>
+          <select id="gradeFilter" class="ctrl">
+            <option value="">Все грейды</option>
+            <option value="mass">Mass</option>
+            <option value="affluent">Affluent</option>
+            <option value="premium">Premium</option>
+          </select>
+          <select id="sortFilter" class="ctrl">
+            <option value="score">Сорт: Score ↓</option>
+            <option value="deltaS">Сорт: Прирост ΔS ↓</option>
+            <option value="spend">Сорт: Оборот ↓</option>
+          </select>
+        </div>
+
+        <div id="usersList" class="users-list"></div>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const PIE_COLORS = ["#5be37c", "#1c2026", "#38bdf8", "#a78bfa", "#f59e0b", "#64748b"];
+
+    let state = {
+      summaryData: null,
+      analytics: null,
+      selectedCatFilter: null,
+      searchTimer: null
+    };
+
+    function fmtRub(val) {
+      return new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(Number(val || 0)) + " ₽";
+    }
+    function fmtCompact(val) {
+      const n = Number(val || 0);
+      if (Math.abs(n) >= 1e6) return (n / 1e6).toFixed(2) + " млн";
+      if (Math.abs(n) >= 1e3) return (n / 1e3).toFixed(1) + " тыс";
+      return n.toFixed(0);
+    }
+    function fmtInt(val) {
+      return new Intl.NumberFormat("ru-RU").format(Number(val || 0));
+    }
+    function escapeHtml(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+    function showToast(msg, isError = false) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.borderLeft = `4px solid ${isError ? "#ef4444" : "#5be37c"}`;
+      el.style.display = "block";
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.style.display = "none"; }, 3200);
+    }
+    async function fetchJson(url, opts = {}) {
+      const res = await fetch(url, opts);
+      if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
+      return res.json();
+    }
+
+    function renderTopKpis() {
+      const d = state.summaryData;
+      if (!d) return;
+      const s = d.summary || {};
+      const val = d.validation || {};
+
+      const pill = document.getElementById("valPill");
+      if (val.checked && val.passed) {
+        pill.innerHTML = `<span class="status-dot"></span>Формат и бюджет OK`;
+      } else {
+        pill.style.color = "#b45309";
+        pill.innerHTML = `<span class="status-dot" style="background:#b45309;"></span>Проверка активна`;
+      }
+
+      const dsVal = Number(s.total_deltaS || 0);
+      const formattedDs = new Intl.NumberFormat("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(dsVal);
+      const parts = formattedDs.split(",");
+      document.getElementById("heroDeltaS").innerHTML = `+${parts[0]}<span class="sub-unit">,${parts[1] || "00"} ₽</span>`;
+
+      document.getElementById("kpiScore").textContent = fmtCompact(s.total_score) + " ₽";
+      document.getElementById("kpiScorePill").textContent = `λ=${Number(s.lambda_weight ?? 0.3).toFixed(2)}`;
+      document.getElementById("kpiCashback").textContent = fmtCompact(s.total_cashback) + " ₽";
+      document.getElementById("kpiUsers").textContent = fmtInt(s.n_users_covered);
+      document.getElementById("kpiOffersPill").textContent = `${fmtInt(s.n_submission_rows)} офферов`;
+      const roi = Number(s.total_cashback) > 0 ? Number(s.total_score) / Number(s.total_cashback) : 0;
+      document.getElementById("kpiRoi").textContent = `${roi.toFixed(2)}×`;
+
+      // Dark budget arc gauge
+      const util = Math.min(100, Math.max(0, Number(s.budget_utilization_pct || 0)));
+      document.getElementById("gaugePct").textContent = util.toFixed(1) + "%";
+      document.getElementById("gaugeAmounts").textContent = `${fmtCompact(s.budget_used)} ₽ из ${fmtCompact(s.budget_limit)} ₽`;
+      document.getElementById("gaugeSolver").textContent = s.solver_status === 0 ? "● HiGHS Optimal" : `● Статус ${s.solver_status}`;
+
+      const gaugeSvg = document.getElementById("gaugeSvg");
+      const r = 82, cx = 110, cy = 96;
+      const arcLen = Math.PI * r;
+      const dash = (arcLen * util) / 100;
+      gaugeSvg.innerHTML = `
+        <path d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="none" stroke="#313844" stroke-width="11" stroke-linecap="round" />
+        <path d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="none" stroke="#5be37c" stroke-width="11" stroke-linecap="round"
+          stroke-dasharray="${dash.toFixed(1)} ${arcLen.toFixed(1)}" />
+      `;
+    }
+
+    function renderPie() {
+      const a = state.analytics;
+      const svg = document.getElementById("pieSvg");
+      const legend = document.getElementById("pieLegend");
+      const clearBtn = document.getElementById("clearPieFilter");
+      if (!a || !a.categories_pie || !a.categories_pie.length) {
+        svg.innerHTML = "";
+        legend.innerHTML = `<div class="card-sub">Нет выбранных категорий</div>`;
+        return;
+      }
+
+      const slices = a.categories_pie;
+      const totalPos = slices.reduce((acc, s) => acc + Math.max(0.01, s.score), 0);
+      const cx = 70, cy = 70, r = 52, ir = 32;
+      let startAngle = -Math.PI / 2;
+      let paths = "";
+
+      slices.forEach((s, idx) => {
+        const val = Math.max(0.01, s.score);
+        const angle = (val / totalPos) * Math.PI * 2;
+        const endAngle = startAngle + angle;
+        const large = angle > Math.PI ? 1 : 0;
+        const x1 = cx + r * Math.cos(startAngle), y1 = cy + r * Math.sin(startAngle);
+        const x2 = cx + r * Math.cos(endAngle), y2 = cy + r * Math.sin(endAngle);
+        const ix1 = cx + ir * Math.cos(endAngle), iy1 = cy + ir * Math.sin(endAngle);
+        const ix2 = cx + ir * Math.cos(startAngle), iy2 = cy + ir * Math.sin(startAngle);
+        const color = PIE_COLORS[idx % PIE_COLORS.length];
+        const isSel = state.selectedCatFilter === s.category_id;
+
+        paths += `
+          <path class="pie-slice" data-cid="${s.category_id}"
+            d="M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${r} ${r} 0 ${large} 1 ${x2.toFixed(1)} ${y2.toFixed(1)} L ${ix1.toFixed(1)} ${iy1.toFixed(1)} A ${ir} ${ir} 0 ${large} 0 ${ix2.toFixed(1)} ${iy2.toFixed(1)} Z"
+            fill="${color}" stroke="#ffffff" stroke-width="${isSel ? 3 : 1.5}"
+            opacity="${state.selectedCatFilter === null || isSel ? 1 : 0.42}"
+            style="cursor:pointer;" />
+        `;
+        startAngle = endAngle;
+      });
+
+      paths += `
+        <text x="${cx}" y="${cy - 2}" text-anchor="middle" font-size="14" font-weight="700" fill="#181c22">${slices.length}</text>
+        <text x="${cx}" y="${cy + 13}" text-anchor="middle" font-size="10" fill="#76808f">категорий</text>
+      `;
+      svg.innerHTML = paths;
+
+      legend.innerHTML = slices.slice(0, 6).map((s, idx) => {
+        const color = PIE_COLORS[idx % PIE_COLORS.length];
+        const isSel = state.selectedCatFilter === s.category_id;
+        return `
+          <div class="pie-row ${isSel ? 'active' : ''}" data-cid="${s.category_id}">
+            <span class="pie-left">
+              <span class="pie-dot" style="background:${color};"></span>
+              <span class="pie-name" title="${escapeHtml(s.category_name)}">${escapeHtml(s.category_name)}</span>
+            </span>
+            <strong class="num">${Number(s.share_score_pct).toFixed(0)}%</strong>
+          </div>
+        `;
+      }).join("");
+
+      clearBtn.style.display = state.selectedCatFilter !== null ? "inline-flex" : "none";
+
+      const bindClick = (el) => {
+        el.addEventListener("click", async () => {
+          const cid = parseInt(el.getAttribute("data-cid"), 10);
+          state.selectedCatFilter = (state.selectedCatFilter === cid) ? null : cid;
+          document.getElementById("catFilter").value = state.selectedCatFilter === null ? "" : String(state.selectedCatFilter);
+          renderPie();
+          await loadUsers();
+        });
+      };
+      svg.querySelectorAll(".pie-slice").forEach(bindClick);
+      legend.querySelectorAll(".pie-row").forEach(bindClick);
+    }
+
+    function renderTimeline() {
+      const a = state.analytics;
+      const svg = document.getElementById("timelineSvg");
+      const tooltip = document.getElementById("timelineTooltip");
+      if (!a || !a.timeline || !a.timeline.length) return;
+
+      const pts = a.timeline;
+      const q4 = a.q4_totals || {};
+      document.getElementById("cmOrg").textContent = fmtCompact(q4.spend_organic) + " ₽";
+      document.getElementById("cmWithCb").textContent = fmtCompact(q4.spend_with_cashback) + " ₽";
+      document.getElementById("cmUplift").innerHTML = `<span style="color:var(--mint-deep);">+${fmtCompact(q4.uplift)} ₽</span> <span class="delta-pill">+${Number(q4.uplift_pct || 0).toFixed(1)}%</span>`;
+
+      const W = 780, H = 280;
+      const pad = { l: 56, r: 20, t: 30, b: 40 };
+      const plotW = W - pad.l - pad.r;
+      const plotH = H - pad.t - pad.b;
+
+      const maxVal = Math.max(1, ...pts.map(p => Number(p.spend_with_cashback))) * 1.12;
+      const yFn = v => pad.t + plotH - (v / maxVal) * plotH;
+      const step = plotW / pts.length;
+      const barW = Math.max(8, step * 0.56);
+
+      let html = "";
+      for (let g = 0; g <= 4; g++) {
+        const val = (maxVal * g) / 4;
+        const y = yFn(val);
+        html += `<line x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}" stroke="#eceff3" />`;
+        html += `<text x="${pad.l - 8}" y="${y + 4}" font-size="10.5" fill="#94a3b8" text-anchor="end">${(val / 1e6).toFixed(0)}M</text>`;
+      }
+
+      const firstForecastIdx = pts.findIndex(p => p.is_forecast);
+      if (firstForecastIdx >= 0) {
+        const fx = pad.l + firstForecastIdx * step - step * 0.12;
+        html += `<rect x="${fx}" y="${pad.t}" width="${W - pad.r - fx}" height="${plotH}" rx="10" fill="#eefcf2" opacity="0.65" />`;
+        html += `<line x1="${fx}" y1="${pad.t}" x2="${fx}" y2="${pad.t + plotH}" stroke="#86efac" stroke-dasharray="4 4" />`;
+        html += `<text x="${fx + 10}" y="${pad.t + 16}" font-size="11" font-weight="700" fill="#16a34a">Прогноз Q4 2025 (+кешбэк)</text>`;
+      }
+
+      const orgCoords = [];
+      const cbCoords = [];
+      pts.forEach((p, idx) => {
+        const cx = pad.l + step * (idx + 0.5);
+        const yOrg = yFn(p.spend_organic);
+        const yCb = yFn(p.spend_with_cashback);
+        const hOrg = Math.max(2, pad.t + plotH - yOrg);
+        const hUp = Math.max(0, yOrg - yCb);
+
+        orgCoords.push(`${cx.toFixed(1)},${yOrg.toFixed(1)}`);
+        cbCoords.push(`${cx.toFixed(1)},${yCb.toFixed(1)}`);
+
+        html += `<rect class="tl-hit" data-idx="${idx}" x="${cx - barW / 2}" y="${yOrg}" width="${barW}" height="${hOrg}" rx="4" fill="${p.is_forecast ? '#cbd5e1' : '#d5dbe3'}" style="cursor:pointer;" />`;
+        if (p.is_forecast && hUp > 0.5) {
+          html += `<rect class="tl-hit" data-idx="${idx}" x="${cx - barW / 2}" y="${yCb}" width="${barW}" height="${hUp}" rx="4" fill="#5be37c" style="cursor:pointer;" />`;
+        }
+
+        if (idx % 3 === 0 || p.is_forecast) {
+          const lbl = p.month.slice(2);
+          html += `<text x="${cx}" y="${H - 14}" font-size="10.5" font-weight="${p.is_forecast ? 700 : 500}" fill="${p.is_forecast ? '#181c22' : '#94a3b8'}" text-anchor="middle">${lbl}</text>`;
+        }
+      });
+
+      html += `<polyline fill="none" stroke="#64748b" stroke-width="1.8" points="${orgCoords.join(" ")}" />`;
+      if (firstForecastIdx > 0) {
+        const cbSlice = cbCoords.slice(firstForecastIdx - 1);
+        html += `<polyline fill="none" stroke="#16a34a" stroke-width="2.6" points="${cbSlice.join(" ")}" />`;
+        const lastPt = pts[pts.length - 1];
+        const lastCx = pad.l + step * (pts.length - 0.5);
+        const lastCy = yFn(lastPt.spend_with_cashback);
+        html += `<rect x="${lastCx - 42}" y="${Math.max(pad.t + 4, lastCy - 28)}" width="58" height="22" rx="11" fill="#5be37c" />`;
+        html += `<text x="${lastCx - 13}" y="${Math.max(pad.t + 19, lastCy - 13)}" font-size="11" font-weight="700" fill="#052e16" text-anchor="middle">+${Number(q4.uplift_pct || 0).toFixed(1)}%</text>`;
+      }
+
+      svg.innerHTML = html;
+
+      svg.querySelectorAll(".tl-hit").forEach(el => {
+        el.addEventListener("mousemove", (e) => {
+          const idx = parseInt(el.getAttribute("data-idx"), 10);
+          const pt = pts[idx];
+          tooltip.innerHTML = `
+            <div style="font-weight:700; margin-bottom:4px;">${pt.month} ${pt.is_forecast ? "(Прогноз Q4)" : "(Факт)"}</div>
+            <div>Без кешбэка: <strong>${fmtCompact(pt.spend_organic)} ₽</strong></div>
+            ${pt.is_forecast ? `<div>С кешбэком: <strong style="color:#5be37c;">${fmtCompact(pt.spend_with_cashback)} ₽</strong></div><div>Прирост ΔS: <strong style="color:#5be37c;">+${fmtCompact(pt.uplift)} ₽</strong></div>` : ""}
+          `;
+          const box = svg.parentElement.getBoundingClientRect();
+          tooltip.style.left = Math.min(box.width - 190, Math.max(8, e.clientX - box.left + 12)) + "px";
+          tooltip.style.top = Math.max(8, e.clientY - box.top - 26) + "px";
+          tooltip.style.display = "block";
+        });
+        el.addEventListener("mouseleave", () => { tooltip.style.display = "none"; });
+      });
+    }
+
+    function populateFilterSelects() {
+      const a = state.analytics;
+      if (!a) return;
+      const segSel = document.getElementById("segFilter");
+      const catSel = document.getElementById("catFilter");
+      const curSeg = segSel.value;
+      const curCat = catSel.value;
+
+      segSel.innerHTML = `<option value="">Все сегменты</option>` +
+        (a.segments || []).map(s => `<option value="${s.segment_id}">${escapeHtml(s.segment_name)} (${s.n_users})</option>`).join("");
+      catSel.innerHTML = `<option value="">Все категории</option>` +
+        (a.categories || []).map(c => `<option value="${c.category_id}">${escapeHtml(c.category_name)}</option>`).join("");
+
+      segSel.value = curSeg;
+      catSel.value = curCat;
+    }
+
+    async function loadUsers() {
+      const qs = new URLSearchParams({ limit: "60" });
+      const seg = document.getElementById("segFilter").value;
+      const cat = document.getElementById("catFilter").value;
+      const grade = document.getElementById("gradeFilter").value;
+      const sortBy = document.getElementById("sortFilter").value;
+      const q = document.getElementById("userSearch").value.trim();
+
+      if (seg !== "") qs.set("segment_id", seg);
+      if (cat !== "") qs.set("category_id", cat);
+      if (grade !== "") qs.set("bank_segment", grade);
+      if (sortBy) qs.set("sort_by", sortBy);
+      if (q) qs.set("search", q);
+
+      const res = await fetchJson(`/api/v1/users?${qs.toString()}`);
+      document.getElementById("usersCounter").textContent =
+        `Показано ${res.items.length} из ${fmtInt(res.total_matched)} клиентов (всего ${fmtInt(res.total_users)})`;
+
+      const list = document.getElementById("usersList");
+      if (!res.items.length) {
+        list.innerHTML = `<div class="card-sub" style="text-align:center; padding:24px 0;">Нет пользователей по заданным фильтрам</div>`;
+        return;
+      }
+
+      list.innerHTML = res.items.map(u => {
+        const tags = (u.offers || []).map(o =>
+          `<span class="offer-tag">${escapeHtml(o.category_name)} · ${o.rate_pct}%</span>`
+        ).join("");
+        return `
+          <div class="user-row">
+            <div style="min-width:0;">
+              <div class="user-id num">Клиент #${u.user_id} <span style="font-weight:500; color:var(--muted);">· ${escapeHtml(u.bank_segment)}</span></div>
+              <div class="user-meta">${escapeHtml(u.segment_name)} · ${escapeHtml(u.region)}</div>
+              <div class="offer-tags">${tags}</div>
+            </div>
+            <div class="user-right num">
+              <div class="user-ds">+${fmtCompact(u.deltaS_q4)} ₽</div>
+              <div class="user-score">Score: ${fmtRub(u.score_q4)}</div>
+              <div class="user-score">${fmtCompact(u.s0_q4)} → ${fmtCompact(u.pred_spend_q4)}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function syncSliders() {
+      const b = parseFloat(document.getElementById("budgetShareInput").value);
+      const l = parseFloat(document.getElementById("lambdaInput").value);
+      const u = parseFloat(document.getElementById("upliftScaleInput").value);
+      const m = parseInt(document.getElementById("maxCatsInput").value, 10);
+      document.getElementById("budgetShareVal").textContent = b.toFixed(2) + "%";
+      document.getElementById("lambdaVal").textContent = `${l.toFixed(2)} (штраф ${(1 - l).toFixed(2)})`;
+      document.getElementById("upliftScaleVal").textContent = u.toFixed(2) + "×";
+      document.getElementById("maxCatsVal").textContent = String(m);
+    }
+
+    async function loadDashboard() {
+      try {
+        const [summaryData, analytics] = await Promise.all([
+          fetchJson("/api/v1/summary"),
+          fetchJson("/api/v1/analytics")
+        ]);
+        state.summaryData = summaryData;
+        state.analytics = analytics;
+
+        const s = summaryData.summary || {};
+        if (s.budget_share != null) document.getElementById("budgetShareInput").value = (Number(s.budget_share) * 100).toFixed(2);
+        if (s.lambda_weight != null) document.getElementById("lambdaInput").value = Number(s.lambda_weight).toFixed(2);
+        if (s.uplift_scale != null) document.getElementById("upliftScaleInput").value = Number(s.uplift_scale).toFixed(2);
+        if (s.max_cats_per_seg != null) document.getElementById("maxCatsInput").value = String(s.max_cats_per_seg);
+        syncSliders();
+
+        renderTopKpis();
+        renderPie();
+        renderTimeline();
+        populateFilterSelects();
+        await loadUsers();
+      } catch (err) {
+        showToast("Ошибка загрузки: " + err.message, true);
+      }
+    }
+
+    async function optimizePortfolio() {
+      const btn = document.getElementById("optimizeBtn");
+      btn.disabled = true;
+      btn.textContent = "Пересчёт...";
+      try {
+        const payload = {
+          budget_share: Number((parseFloat(document.getElementById("budgetShareInput").value) / 100).toFixed(4)),
+          lambda_weight: parseFloat(document.getElementById("lambdaInput").value),
+          uplift_scale: parseFloat(document.getElementById("upliftScaleInput").value),
+          max_cats_per_seg: parseInt(document.getElementById("maxCatsInput").value, 10)
+        };
+        state.summaryData = await fetchJson("/api/v1/optimize", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        state.analytics = await fetchJson("/api/v1/analytics");
+        renderTopKpis();
+        renderPie();
+        renderTimeline();
+        populateFilterSelects();
+        await loadUsers();
+        showToast(`Портфель обновлён: ΔS +${fmtCompact(state.summaryData.summary.total_deltaS)} ₽`);
+      } catch (err) {
+        showToast("Ошибка MILP: " + err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Пересчитать портфель";
+      }
+    }
+
+    function toggleScenario(open) {
+      const dr = document.getElementById("scenarioDrawer");
+      const show = typeof open === "boolean" ? open : !dr.classList.contains("open");
+      dr.classList.toggle("open", show);
+      document.getElementById("tabOverview").classList.toggle("active", !show);
+      document.getElementById("tabScenario").classList.toggle("active", show);
+    }
+
+    document.getElementById("toggleScenarioBtn").addEventListener("click", () => toggleScenario());
+    document.getElementById("tabOverview").addEventListener("click", () => toggleScenario(false));
+    document.getElementById("tabScenario").addEventListener("click", () => toggleScenario(true));
+    document.getElementById("optimizeBtn").addEventListener("click", optimizePortfolio);
+    document.getElementById("resetBtn").addEventListener("click", async () => {
+      document.getElementById("budgetShareInput").value = "0.25";
+      document.getElementById("lambdaInput").value = "0.30";
+      document.getElementById("upliftScaleInput").value = "1.00";
+      document.getElementById("maxCatsInput").value = "3";
+      syncSliders();
+      await optimizePortfolio();
+    });
+    ["budgetShareInput", "lambdaInput", "upliftScaleInput", "maxCatsInput"].forEach(id => {
+      document.getElementById(id).addEventListener("input", syncSliders);
+    });
+
+    document.getElementById("clearPieFilter").addEventListener("click", async () => {
+      state.selectedCatFilter = null;
+      document.getElementById("catFilter").value = "";
+      renderPie();
+      await loadUsers();
+    });
+    ["segFilter", "catFilter", "gradeFilter", "sortFilter"].forEach(id => {
+      document.getElementById(id).addEventListener("change", async () => {
+        if (id === "catFilter") {
+          const val = document.getElementById("catFilter").value;
+          state.selectedCatFilter = val ? parseInt(val, 10) : null;
+          renderPie();
+        }
+        await loadUsers();
+      });
+    });
+    document.getElementById("userSearch").addEventListener("input", () => {
+      clearTimeout(state.searchTimer);
+      state.searchTimer = setTimeout(loadUsers, 180);
+    });
+    document.getElementById("resetUserFilters").addEventListener("click", async () => {
+      document.getElementById("userSearch").value = "";
+      document.getElementById("segFilter").value = "";
+      document.getElementById("catFilter").value = "";
+      document.getElementById("gradeFilter").value = "";
+      document.getElementById("sortFilter").value = "score";
+      state.selectedCatFilter = null;
+      renderPie();
+      await loadUsers();
+    });
+
+    loadDashboard();
+  </script>
+</body>
+</html>

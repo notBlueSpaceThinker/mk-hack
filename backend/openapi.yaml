@@ -1,0 +1,456 @@
+openapi: 3.0.3
+info:
+  title: Cashback ML & Portfolio Optimization API
+  version: 1.0.0
+  description: >
+    Contract between the Go backend (`backend/internal/Integrations/ML.go`) and the Python FastAPI ML service (`ml/api.py`).
+    Provides behavioral segment portraits, Q4 uplift & baseline forecasts, interactive MILP optimization, and validated `submission.csv` export.
+servers:
+  - url: http://localhost:8000
+    description: Local ML FastAPI service (ML_SERVICE_URL)
+
+paths:
+  /health:
+    get:
+      summary: Service health and artifact readiness check
+      operationId: getHealth
+      responses:
+        "200":
+          description: Service is reachable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+  /api/v1/summary:
+    get:
+      summary: Get precomputed KPI summary, behavioral segment portraits, and selected offers
+      operationId: getSummary
+      responses:
+        "200":
+          description: Full dashboard snapshot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardData"
+        "404":
+          description: ML artifacts have not been generated yet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/optimize:
+    post:
+      summary: Re-run MILP cashback portfolio optimization with updated parameters
+      operationId: postOptimize
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OptimizeRequest"
+      responses:
+        "200":
+          description: Updated dashboard snapshot and regenerated submission.csv
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardData"
+        "404":
+          description: Scored Q4 uplift table missing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/submission:
+    get:
+      summary: Download generated submission.csv (semicolon-delimited user_id;category_id;rate_pct)
+      operationId: getSubmission
+      responses:
+        "200":
+          description: CSV file payload
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: Submission file has not been generated yet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/retrain:
+    post:
+      summary: Execute full Steps 1-5 ML training, Q4 scoring, MILP optimization, and validation
+      operationId: postRetrain
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RetrainRequest"
+      responses:
+        "200":
+          description: Pipeline retrained and artifacts refreshed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RetrainResponse"
+
+  /api/v1/rate-curve:
+    get:
+      summary: Aggregate Q4 uplift response curve across cashback rates {1,2,3,5,7,10}%
+      operationId: getRateCurve
+      parameters:
+        - in: query
+          name: lambda_weight
+          schema:
+            type: number
+            format: double
+            default: 0.3
+        - in: query
+          name: uplift_scale
+          schema:
+            type: number
+            format: double
+            default: 1.0
+        - in: query
+          name: segment_id
+          schema:
+            type: integer
+            nullable: true
+      responses:
+        "200":
+          description: Rate curve points aggregated across rates
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+
+  /api/v1/models:
+    get:
+      summary: Inspect ML pipeline stages and trained artifact files
+      operationId: getModels
+      responses:
+        "200":
+          description: Pipeline stages and artifact metadata
+          content:
+            application/json:
+              schema:
+                type: object
+
+  /api/v1/analytics:
+    get:
+      summary: Monthly spend timeline (without vs with cashback), top categories pie chart, and filter options
+      operationId: getAnalytics
+      responses:
+        "200":
+          description: Timeline, category pie slices, and filter lists
+          content:
+            application/json:
+              schema:
+                type: object
+
+  /api/v1/users:
+    get:
+      summary: Filterable list of users ranked by Score / uplift contribution in Q4
+      operationId: getUsers
+      parameters:
+        - in: query
+          name: segment_id
+          schema:
+            type: integer
+            nullable: true
+        - in: query
+          name: category_id
+          schema:
+            type: integer
+            nullable: true
+        - in: query
+          name: bank_segment
+          schema:
+            type: string
+            nullable: true
+        - in: query
+          name: search
+          schema:
+            type: string
+            nullable: true
+        - in: query
+          name: sort_by
+          schema:
+            type: string
+            default: score
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: Matched users and per-user cashback offers
+          content:
+            application/json:
+              schema:
+                type: object
+
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      required: [status, artifacts_ready, artifacts_dir]
+      properties:
+        status:
+          type: string
+          example: ok
+        artifacts_ready:
+          type: boolean
+        artifacts_dir:
+          type: string
+          example: artifacts
+
+    OptimizeRequest:
+      type: object
+      properties:
+        budget_share:
+          type: number
+          format: double
+          default: 0.0025
+          minimum: 0.0
+          maximum: 0.1
+        lambda_weight:
+          type: number
+          format: double
+          default: 0.3
+          minimum: 0.0
+          maximum: 1.0
+        uplift_scale:
+          type: number
+          format: double
+          default: 1.0
+          minimum: 0.0
+          maximum: 5.0
+        max_cats_per_seg:
+          type: integer
+          default: 3
+          minimum: 1
+          maximum: 20
+
+    RetrainRequest:
+      type: object
+      properties:
+        data_dir:
+          type: string
+          nullable: true
+        out_dir:
+          type: string
+          nullable: true
+        segments_csv:
+          type: string
+          nullable: true
+        budget_share:
+          type: number
+          format: double
+          default: 0.0025
+        lambda_weight:
+          type: number
+          format: double
+          default: 0.3
+        n_clusters:
+          type: integer
+          default: 6
+
+    SummaryMetrics:
+      type: object
+      required:
+        - budget_limit
+        - budget_used
+        - budget_utilization_pct
+        - total_score
+        - total_deltaS
+        - total_cashback
+        - total_s0_q4
+        - n_offers_segments
+        - n_users_covered
+        - n_submission_rows
+        - lambda_weight
+        - budget_share
+        - uplift_scale
+        - max_cats_per_seg
+        - solver_status
+        - solver_message
+      properties:
+        budget_limit:
+          type: number
+          format: double
+        budget_used:
+          type: number
+          format: double
+        budget_utilization_pct:
+          type: number
+          format: double
+        total_score:
+          type: number
+          format: double
+        total_deltaS:
+          type: number
+          format: double
+        total_cashback:
+          type: number
+          format: double
+        total_s0_q4:
+          type: number
+          format: double
+        n_offers_segments:
+          type: integer
+        n_users_covered:
+          type: integer
+        n_submission_rows:
+          type: integer
+        lambda_weight:
+          type: number
+          format: double
+        budget_share:
+          type: number
+          format: double
+        uplift_scale:
+          type: number
+          format: double
+        max_cats_per_seg:
+          type: integer
+        solver_status:
+          type: integer
+        solver_message:
+          type: string
+
+    SegmentPortrait:
+      type: object
+      properties:
+        segment_id:
+          type: integer
+        segment_name:
+          type: string
+        spending_tier:
+          type: string
+        top_biz_group:
+          type: string
+        top_biz_group_ru:
+          type: string
+        n_users:
+          type: integer
+        share_users_pct:
+          type: number
+          format: double
+        median_income_year:
+          type: number
+          format: double
+        median_spend_2024:
+          type: number
+          format: double
+        median_spend_to_income:
+          type: number
+          format: double
+        discretionary_share:
+          type: number
+          format: double
+        is_salary_pct:
+          type: number
+          format: double
+        uses_app_pct:
+          type: number
+          format: double
+        group_shares:
+          type: object
+          additionalProperties:
+            type: number
+            format: double
+
+    SelectedOffer:
+      type: object
+      properties:
+        segment_id:
+          type: integer
+        segment_name:
+          type: string
+        category_id:
+          type: integer
+        category_name:
+          type: string
+        rate_pct:
+          type: integer
+        seg_n_users:
+          type: integer
+        seg_s0_q4:
+          type: number
+          format: double
+        seg_deltaS:
+          type: number
+          format: double
+        seg_cashback:
+          type: number
+          format: double
+        seg_score:
+          type: number
+          format: double
+        seg_budget:
+          type: number
+          format: double
+        avg_m_c:
+          type: number
+          format: double
+        roi:
+          type: number
+          format: double
+
+    ValidationResult:
+      type: object
+      properties:
+        checked:
+          type: boolean
+        passed:
+          type: boolean
+        returncode:
+          type: integer
+        output:
+          type: string
+
+    DashboardData:
+      type: object
+      required: [summary, segment_portraits, selected_offers]
+      properties:
+        summary:
+          $ref: "#/components/schemas/SummaryMetrics"
+        segment_portraits:
+          type: array
+          items:
+            $ref: "#/components/schemas/SegmentPortrait"
+        selected_offers:
+          type: array
+          items:
+            $ref: "#/components/schemas/SelectedOffer"
+        validation:
+          $ref: "#/components/schemas/ValidationResult"
+
+    RetrainResponse:
+      type: object
+      required: [status, summary]
+      properties:
+        status:
+          type: string
+          example: retrained
+        summary:
+          $ref: "#/components/schemas/SummaryMetrics"
+        validation:
+          $ref: "#/components/schemas/ValidationResult"
+
+    ErrorResponse:
+      type: object
+      properties:
+        detail:
+          type: string

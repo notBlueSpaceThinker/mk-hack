@@ -1,0 +1,140 @@
+[
+  {
+    "segment_id": 0,
+    "segment_name": "Сегмент 1 · Базовая активность",
+    "spending_tier": "Базовая активность",
+    "top_biz_group": "A_everyday",
+    "top_biz_group_ru": "Повседневные траты",
+    "n_users": 634,
+    "share_users_pct": 41.3,
+    "median_income_year": 562050.0,
+    "median_spend_2024": 295093.23,
+    "median_spend_to_income": 0.5575,
+    "discretionary_share": 0.3006,
+    "is_salary_pct": 59.62,
+    "uses_app_pct": 77.76,
+    "group_shares": {
+      "A_everyday": 0.2862,
+      "B_dining_leisure": 0.125,
+      "C_lifestyle": 0.0466,
+      "D_auto_transport": 0.1527,
+      "E_home_health_util": 0.2605,
+      "F_travel": 0.129
+    }
+  },
+  {
+    "segment_id": 1,
+    "segment_name": "Сегмент 2 · Высокая активность",
+    "spending_tier": "Высокая активность",
+    "top_biz_group": "A_everyday",
+    "top_biz_group_ru": "Повседневные траты",
+    "n_users": 236,
+    "share_users_pct": 15.37,
+    "median_income_year": 313000.0,
+    "median_spend_2024": 230184.23,
+    "median_spend_to_income": 0.7275,
+    "discretionary_share": 0.3037,
+    "is_salary_pct": 0.0,
+    "uses_app_pct": 43.64,
+    "group_shares": {
+      "A_everyday": 0.2693,
+      "B_dining_leisure": 0.1268,
+      "C_lifestyle": 0.0443,
+      "D_auto_transport": 0.1796,
+      "E_home_health_util": 0.2474,
+      "F_travel": 0.1326
+    }
+  },
+  {
+    "segment_id": 2,
+    "segment_name": "Сегмент 3 · Умеренная активность",
+    "spending_tier": "Умеренная активность",
+    "top_biz_group": "A_everyday",
+    "top_biz_group_ru": "Повседневные траты",
+    "n_users": 17,
+    "share_users_pct": 1.11,
+    "median_income_year": 447000.0,
+    "median_spend_2024": 0.0,
+    "median_spend_to_income": 0.0,
+    "discretionary_share": 0.0,
+    "is_salary_pct": 47.06,
+    "uses_app_pct": 58.82,
+    "group_shares": {
+      "A_everyday": 0.0,
+      "B_dining_leisure": 0.0,
+      "C_lifestyle": 0.0,
+      "D_auto_transport": 0.0,
+      "E_home_health_util": 0.0,
+      "F_travel": 0.0
+    }
+  },
+  {
+    "segment_id": 3,
+    "segment_name": "Сегмент 4 · Базовая активность",
+    "spending_tier": "Базовая активность",
+    "top_biz_group": "A_everyday",
+    "top_biz_group_ru": "Повседневные траты",
+    "n_users": 143,
+    "share_users_pct": 9.32,
+    "median_income_year": 1182100.0,
+    "median_spend_2024": 503483.0,
+    "median_spend_to_income": 0.4449,
+    "discretionary_share": 0.288,
+    "is_salary_pct": 6.29,
+    "uses_app_pct": 74.83,
+    "group_shares": {
+      "A_everyday": 0.2876,
+      "B_dining_leisure": 0.1156,
+      "C_lifestyle": 0.0401,
+      "D_auto_transport": 0.1771,
+      "E_home_health_util": 0.2473,
+      "F_travel": 0.1323
+    }
+  },
+  {
+    "segment_id": 4,
+    "segment_name": "Сегмент 5 · Умеренная активность",
+    "spending_tier": "Умеренная активность",
+    "top_biz_group": "A_everyday",
+    "top_biz_group_ru": "Повседневные траты",
+    "n_users": 291,
+    "share_users_pct": 18.96,
+    "median_income_year": 2082900.0,
+    "median_spend_2024": 725816.91,
+    "median_spend_to_income": 0.3335,
+    "discretionary_share": 0.3261,
+    "is_salary_pct": 69.42,
+    "uses_app_pct": 81.79,
+    "group_shares": {
+      "A_everyday": 0.2592,
+      "B_dining_leisure": 0.1148,
+      "C_lifestyle": 0.0485,
+      "D_auto_transport": 0.1593,
+      "E_home_health_util": 0.2553,
+      "F_travel": 0.1628
+    }
+  },
+  {
+    "segment_id": 5,
+    "segment_name": "Сегмент 6 · Высокая активность",
+    "spending_tier": "Высокая активность",
+    "top_biz_group": "D_auto_transport",
+    "top_biz_group_ru": "Авто и транспорт",
+    "n_users": 214,
+    "share_users_pct": 13.94,
+    "median_income_year": 736700.0,
+    "median_spend_2024": 465348.28,
+    "median_spend_to_income": 0.6734,
+    "discretionary_share": 0.175,
+    "is_salary_pct": 49.53,
+    "uses_app_pct": 76.64,
+    "group_shares": {
+      "A_everyday": 0.2056,
+      "B_dining_leisure": 0.0704,
+      "C_lifestyle": 0.0269,
+      "D_auto_transport": 0.4666,
+      "E_home_health_util": 0.1529,
+      "F_travel": 0.0778
+    }
+  }
+]
