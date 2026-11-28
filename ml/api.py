@@ -55,15 +55,19 @@ class _ArtifactCache:
 _cache = _ArtifactCache()
 
 
+CANONICAL_SEGMENTS: Dict[int, str] = {
+    0: "Топливо и локальные покупки",
+    1: "Рестораны и питание вне дома",
+    2: "Повседневное потребление",
+    3: "Дорожная мобильность",
+    4: "Разнообразное потребление",
+}
+
+
 def _normalize_segment_name(name: Optional[str], seg_id: int) -> str:
     raw = str(name or "").strip()
-    if not raw or "Транжира" in raw or "Прижимистый" in raw or "Сбалансированный" in raw:
-        tier = "Базовая активность"
-        if "Транжира" in raw:
-            tier = "Высокая активность"
-        elif "Прижимистый" in raw:
-            tier = "Умеренная активность"
-        return f"Сегмент {int(seg_id) + 1} · {tier}"
+    if not raw or any(w in raw for w in ("Транжира", "Прижимистый", "Сбалансированный")):
+        return CANONICAL_SEGMENTS.get(int(seg_id), f"Сегмент {int(seg_id) + 1}")
     return raw
 
 
@@ -80,7 +84,7 @@ class RetrainRequest(BaseModel):
     segments_csv: Optional[str] = None
     budget_share: float = Field(0.0025, gt=0.0, le=0.1)
     lambda_weight: float = Field(0.3, ge=0.0, le=1.0)
-    n_clusters: int = Field(6, ge=2, le=20)
+    n_clusters: int = Field(5, ge=2, le=20)
 
 
 def _load_dashboard_data() -> Dict[str, Any]:
@@ -426,14 +430,21 @@ def get_analytics() -> Dict[str, Any]:
     q4_scored_df, user_segments_df, categories_df = _load_milp_inputs()
     history = _load_monthly_history()
 
-    # Seasonal weights for Oct/Nov/Dec from 2024 history
+    # Seasonal weights for Oct/Nov/Dec from 2024 history scaled by 2025/2024 organic trend
     hist_map = {pt["month"]: float(pt["spend_organic"]) for pt in history}
     q4_24 = [hist_map.get("2024-10", 0.0), hist_map.get("2024-11", 0.0), hist_map.get("2024-12", 0.0)]
     q4_24_sum = sum(q4_24)
     weights = [v / q4_24_sum for v in q4_24] if q4_24_sum > 0 else [1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0]
 
-    base_pairs = q4_scored_df[["user_id", "category_id", "s0_q4"]].drop_duplicates(["user_id", "category_id"])
-    total_q4_organic = float(base_pairs["s0_q4"].clip(lower=0.0).sum())
+    sum_24_9m = sum(hist_map.get(f"2024-{m:02d}", 0.0) for m in range(1, 10))
+    sum_25_9m = sum(hist_map.get(f"2025-{m:02d}", 0.0) for m in range(1, 10))
+    trend_ratio = (sum_25_9m / sum_24_9m) if sum_24_9m > 0 else 1.0
+
+    if q4_24_sum > 0:
+        total_q4_organic = q4_24_sum * trend_ratio
+    else:
+        base_pairs = q4_scored_df[["user_id", "category_id", "s0_q4"]].drop_duplicates(["user_id", "category_id"])
+        total_q4_organic = float(base_pairs["s0_q4"].clip(lower=0.0).sum())
     total_delta_s = float(dash.get("summary", {}).get("total_deltaS", 0.0))
 
     timeline: List[Dict[str, Any]] = [
@@ -570,6 +581,11 @@ def get_users(
     merged["segment_id"] = merged["segment_id"].fillna(0).astype(int)
     if "segment_name" not in merged.columns:
         merged["segment_name"] = merged["segment_id"].map(lambda s: _normalize_segment_name("", int(s)))
+    else:
+        merged["segment_name"] = [
+            _normalize_segment_name(nm, sid)
+            for nm, sid in zip(merged["segment_name"].fillna(""), merged["segment_id"])
+        ]
 
     if not users_meta_df.empty:
         merged = merged.merge(
@@ -589,14 +605,18 @@ def get_users(
         merged = merged[merged["segment_id"] == int(segment_id)]
     if category_id is not None:
         merged = merged[merged["category_id"] == int(category_id)]
-    if bank_segment:
-        merged = merged[merged["bank_segment"] == bank_segment]
+    if bank_segment is not None and bank_segment.strip():
+        merged = merged[merged["bank_segment"] == bank_segment.strip()]
 
     if merged.empty:
         return {"total_matched": 0, "total_users": total_users, "items": []}
 
     user_agg = (
-        merged.groupby(["user_id", "segment_id", "segment_name", "bank_segment", "region"], as_index=False)
+        merged.groupby(
+            ["user_id", "segment_id", "segment_name", "bank_segment", "region"],
+            as_index=False,
+            dropna=False,
+        )
         .agg(
             s0_q4=("s0_q4", "sum"),
             pred_spend_q4=("eff_spend", "sum"),

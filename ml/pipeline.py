@@ -271,11 +271,7 @@ def _build_uplift_datasets(
         how="inner",
     )
     if not treated_panel.empty:
-        x_treat = prepare_spend_types(
-            _ensure_model_columns(treated_panel, ALL_MODEL_COLS, CAT_FEATURES)
-        )[ALL_MODEL_COLS]
-        s0_pred = np.clip(spend_model.predict(x_treat), 0.0, None)
-        treated_panel["s0_base"] = s0_pred
+        treated_panel["s0_base"] = treated_panel["s0_monthly"].fillna(0.0).clip(lower=0.0)
         treated_panel["target_spend"] = treated_panel["spend_rub"].clip(lower=0.0)
         treated_panel["lag1_org"] = treated_panel["lag_1"].clip(lower=0.0)
         treated_panel["log_lag1_org"] = np.log1p(treated_panel["lag1_org"])
@@ -324,7 +320,9 @@ def _build_uplift_datasets(
     q4_base["log_lag1_org"] = np.log1p(q4_base["lag1_org"])
     q4_base["had_offer_prev_month"] = q4_base["had_offer_prev_month"].fillna(0).astype(int)
     q4_base["s0_2024_monthly"] = q4_base["s0_monthly"].fillna(0.0)
-    q4_base["s0_base"] = q4_base["s0_base"].clip(lower=0.0)
+    raw_q4_s0 = q4_base["s0_base"].clip(lower=0.0)
+    s0_scale = float(q4_base["s0_2024_monthly"].sum()) / max(float(raw_q4_s0.sum()), 1.0)
+    q4_base["s0_base"] = 0.5 * (raw_q4_s0 * s0_scale) + 0.5 * q4_base["s0_2024_monthly"]
     q4_base["month"] = "2025-11"
     q4_base = _add_calendar_features(q4_base)
 
@@ -349,10 +347,94 @@ def _build_uplift_datasets(
     return treated_panel, q4_base
 
 
+CANONICAL_SEGMENT_NAMES: Dict[int, str] = {
+    0: "Топливо и локальные покупки",
+    1: "Рестораны и питание вне дома",
+    2: "Повседневное потребление",
+    3: "Дорожная мобильность",
+    4: "Разнообразное потребление",
+}
+
+
+def _fit_behavioral_kmeans_k5(
+    tx_df: pd.DataFrame,
+    users_df: pd.DataFrame,
+    categories_df: pd.DataFrame,
+    seg_table: pd.DataFrame,
+) -> pd.DataFrame:
+    """Reproduce ml/segmentation.ipynb K=5 clustering on 2024 error-free positive spend."""
+    from sklearn.preprocessing import StandardScaler
+
+    tx_clean = tx_df[
+        tx_df["error"].isna()
+        & (tx_df["amount_rub"] > 0)
+        & (tx_df["ts"].astype(str).str.slice(0, 4) == "2024")
+    ].copy()
+
+    base = (
+        tx_clean.groupby("user_id")
+        .agg(total_spending=("amount_rub", "sum"), purchases=("amount_rub", "count"))
+        .reset_index()
+    )
+    base["monthly_spending"] = base["total_spending"] / 12.0
+    base["monthly_purchases"] = base["purchases"] / 12.0
+
+    cat_names = categories_df.set_index("category_id")["name"].to_dict()
+    client_cat = (
+        tx_clean.groupby(["user_id", "category_id"])["amount_rub"]
+        .sum()
+        .unstack(fill_value=0.0)
+    )
+    client_cat.columns = [cat_names.get(cid, str(cid)) for cid in client_cat.columns]
+    cat_shares = client_cat.div(client_cat.sum(axis=1).replace(0.0, np.nan), axis=0).fillna(0.0) * 100.0
+
+    features_2024 = base.set_index("user_id").join(cat_shares, how="left")
+    cat_cols = [str(name) for name in categories_df["name"] if str(name) in features_2024.columns]
+    x_mat = features_2024[["monthly_spending", "monthly_purchases"] + cat_cols].copy()
+    x_mat["monthly_spending"] = np.log1p(x_mat["monthly_spending"].clip(lower=0.0))
+    x_mat["monthly_purchases"] = np.log1p(x_mat["monthly_purchases"].clip(lower=0.0))
+
+    x_scaled = StandardScaler().fit_transform(x_mat)
+    km = KMeans(n_clusters=5, random_state=42, n_init=20, max_iter=300)
+    raw_labels = km.fit_predict(x_scaled)
+
+    prof = cat_shares.loc[features_2024.index].copy()
+    prof["_raw"] = raw_labels
+    cluster_means = prof.groupby("_raw").mean()
+
+    remaining = set(cluster_means.index.tolist())
+    raw_to_canon: Dict[int, int] = {}
+
+    def _pick(target_id: int, col_names: List[str]) -> None:
+        avail = [c for c in col_names if c in cluster_means.columns]
+        best_raw = max(
+            remaining,
+            key=lambda rc: float(cluster_means.loc[rc, avail].sum()) if avail else -rc,
+        )
+        raw_to_canon[best_raw] = target_id
+        remaining.remove(best_raw)
+
+    _pick(0, ["АЗС", "Магазины у дома"])
+    _pick(1, ["Рестораны и бары", "Фастфуд"])
+    _pick(2, ["Универмаги и дискаунтеры", "Супермаркеты", "Аптеки"])
+    _pick(3, ["Платные дороги", "Такси"])
+    last_raw = next(iter(remaining))
+    raw_to_canon[last_raw] = 4
+
+    mapped = pd.Series([raw_to_canon[int(r)] for r in raw_labels], index=features_2024.index)
+    all_users = pd.DataFrame({"user_id": users_df["user_id"].drop_duplicates().astype(int)})
+    out = seg_table.merge(all_users, on="user_id", how="right") if "user_id" in seg_table.columns else all_users
+    out["segment_id"] = out["user_id"].map(mapped).fillna(4).astype(int)
+    return out
+
+
 def _assign_and_describe_segments(
     seg_df: pd.DataFrame,
     segments_csv: Optional[Path] = None,
-    n_clusters: int = 6,
+    n_clusters: int = 5,
+    tx_df: Optional[pd.DataFrame] = None,
+    users_df: Optional[pd.DataFrame] = None,
+    categories_df: Optional[pd.DataFrame] = None,
 ) -> Tuple[pd.DataFrame, List[Dict[str, Any]]]:
     """Cluster users (or load external segment assignments) and build behavioral portraits."""
     out = seg_df.copy()
@@ -361,11 +443,13 @@ def _assign_and_describe_segments(
         seg_col = "segment_id" if "segment_id" in ext.columns else "cluster"
         ext = ext[["user_id", seg_col]].rename(columns={seg_col: "segment_id"})
         out = out.merge(ext.drop_duplicates("user_id"), on="user_id", how="left")
-        out["segment_id"] = out["segment_id"].fillna(0).astype(int)
+        out["segment_id"] = out["segment_id"].fillna(4).astype(int)
+    elif int(n_clusters) == 5 and tx_df is not None and users_df is not None and categories_df is not None:
+        out = _fit_behavioral_kmeans_k5(tx_df, users_df, categories_df, out)
     else:
         x_scaled, _, _ = prepare_kmeans_matrix(out)
         k = min(int(n_clusters), max(1, len(out)))
-        km = KMeans(n_clusters=k, random_state=42, n_init=10)
+        km = KMeans(n_clusters=k, random_state=42, n_init=20)
         out["segment_id"] = km.fit_predict(x_scaled).astype(int)
 
     # Determine spending tier quantiles across cluster medians
@@ -394,7 +478,7 @@ def _assign_and_describe_segments(
 
         top_group = max(group_means, key=group_means.get) if group_means else "A_everyday"
         top_group_ru = BIZ_GROUP_LABELS_RU.get(top_group, top_group)
-        label = f"Сегмент {int(seg_id) + 1} · {tier}"
+        label = CANONICAL_SEGMENT_NAMES.get(int(seg_id), f"Сегмент {int(seg_id) + 1} · {tier}")
         seg_names[int(seg_id)] = label
 
         portraits.append(
@@ -449,7 +533,7 @@ def run_pipeline(
     segments_csv: Optional[str | Path] = None,
     budget_share: float = 0.0025,
     lambda_weight: float = 0.3,
-    n_clusters: int = 6,
+    n_clusters: int = 5,
 ) -> Dict[str, Any]:
     """Execute Steps 1-5 of the ML pipeline and persist artifacts for API/Go backend."""
     data_path = Path(data_dir)
@@ -472,7 +556,12 @@ def run_pipeline(
     seg_table = build_segmentation_table(users_clean, cards_agg, cmc, history_end_month="2024-12")
     seg_csv_path = Path(segments_csv) if segments_csv else None
     user_segments_df, portraits = _assign_and_describe_segments(
-        seg_table, segments_csv=seg_csv_path, n_clusters=n_clusters
+        seg_table,
+        segments_csv=seg_csv_path,
+        n_clusters=n_clusters,
+        tx_df=tx_df,
+        users_df=users_df,
+        categories_df=categories_df,
     )
     user_segments_df.to_csv(out_path / "user_segments.csv", index=False)
     (out_path / "segment_portraits.json").write_text(
@@ -606,8 +695,8 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--n-clusters",
         type=int,
-        default=6,
-        help="Number of behavioral segments for KMeans (default: 6)",
+        default=5,
+        help="Number of behavioral segments for KMeans (default: 5)",
     )
     return parser.parse_args()
 

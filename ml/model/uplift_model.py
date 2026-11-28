@@ -242,8 +242,44 @@ class HybridUpliftPipeline(BaseEstimator, RegressorMixin):
         full_log = np.clip(log_s0 + full_uplift, 0.0, self.max_log_ + 0.5)
         raw = np.expm1(full_log)
         self.smear_ = float(
-            np.clip(np.dot(raw, y_pos) / max(float(np.dot(raw, raw)), 1.0), 0.5, 1.5)
+            np.clip(np.sum(y_pos) / max(float(np.sum(raw)), 1.0), 0.85, 2.0)
         )
+        rates_arr = np.round(X["rate_pct"].to_numpy(dtype=float)).astype(int)
+        uniq_rates = sorted(set(rates_arr.tolist()))
+        rate_mults = []
+        for rv in uniq_rates:
+            mask = rates_arr == rv
+            denom_r = float(np.sum(raw[mask]))
+            ratio_r = float(np.sum(y_pos[mask]) / denom_r) if denom_r > 1.0 else self.smear_
+            rate_mults.append(float(np.clip(ratio_r, 0.85, 2.0)))
+        mono_mults = np.maximum.accumulate(np.asarray(rate_mults, dtype=float))
+        self.rate_smear_: Dict[int, float] = {
+            rv: float(mv) for rv, mv in zip(uniq_rates, mono_mults)
+        }
+
+        cids_arr = X["category_id"].astype(str).to_numpy()
+        prior_n = 15.0
+        global_mean_raw = float(np.mean(raw)) if len(raw) > 0 else 1.0
+        self.cat_rate_smear_: Dict[Tuple[str, int], float] = {}
+        for cid in sorted(set(cids_arr.tolist())):
+            c_mask = cids_arr == cid
+            mean_raw_c = float(np.mean(raw[c_mask])) if np.any(c_mask) else global_mean_raw
+            prior_sum_raw = prior_n * max(mean_raw_c, 1.0)
+            cat_vals = []
+            for rv in RATE_GRID:
+                cr_mask = c_mask & (rates_arr == rv)
+                prior_r = self.rate_smear_.get(rv, self.smear_)
+                if np.any(cr_mask):
+                    num_cr = float(np.sum(y_pos[cr_mask])) + prior_sum_raw * prior_r
+                    den_cr = max(float(np.sum(raw[cr_mask])) + prior_sum_raw, 1.0)
+                    val_cr = float(np.clip(num_cr / den_cr, 0.65, 3.2))
+                else:
+                    val_cr = float(np.clip(prior_r, 0.65, 3.2))
+                cat_vals.append(val_cr)
+            mono_cat = np.maximum.accumulate(np.asarray(cat_vals, dtype=float))
+            for rv, mv in zip(RATE_GRID, mono_cat):
+                self.cat_rate_smear_[(cid, rv)] = float(mv)
+
         return self
 
     def predict_uplift_log(self, X: pd.DataFrame) -> np.ndarray:
@@ -256,7 +292,30 @@ class HybridUpliftPipeline(BaseEstimator, RegressorMixin):
     def predict(self, X: pd.DataFrame) -> np.ndarray:
         """Прогноз месячных трат клиента в категории при акции `X['rate_pct']`."""
         s0 = X["s0_base"].to_numpy(dtype=float)
-        pred = np.clip(np.expm1(self.predict_log(X)) * self.smear_, 0.0, None)
+        cat_rate_map = getattr(self, "cat_rate_smear_", None)
+        rate_map = getattr(self, "rate_smear_", None)
+        if cat_rate_map:
+            cids_arr = X["category_id"].astype(str).to_numpy()
+            rates_arr = np.round(X["rate_pct"].to_numpy(dtype=float)).astype(int)
+            scale = np.array(
+                [
+                    cat_rate_map.get(
+                        (cid, int(rv)),
+                        rate_map.get(int(rv), self.smear_) if rate_map else self.smear_,
+                    )
+                    for cid, rv in zip(cids_arr, rates_arr)
+                ],
+                dtype=float,
+            )
+        elif rate_map:
+            rates_arr = np.round(X["rate_pct"].to_numpy(dtype=float)).astype(int)
+            scale = np.array(
+                [rate_map.get(int(rv), self.smear_) for rv in rates_arr],
+                dtype=float,
+            )
+        else:
+            scale = self.smear_
+        pred = np.clip(np.expm1(self.predict_log(X)) * scale, 0.0, None)
         return np.maximum(pred, s0)
 
     def predict_uplift(self, X: pd.DataFrame) -> np.ndarray:

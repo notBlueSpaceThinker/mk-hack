@@ -3,9 +3,8 @@ package postgres
 import (
 	"context"
 	"fmt"
+
 	"github.com/jackc/pgx/v5"
-
-
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -22,17 +21,17 @@ func (r *UserRepository) SaveCashbackCSV(ctx context.Context, rows [][]any) erro
 		return nil
 	}
 
-	tableName := pgx.Identifier{"user"}
-	columns := []string{"user_id", "category", "percent"} // реальные колонки надо
+	tableName := pgx.Identifier{"users"}
+	columns := []string{"user_id", "category_id", "rate_pct"}
 
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("begin tx: %w", err)
 	}
-	defer tx.Rollback(ctx) 
+	defer tx.Rollback(ctx)
 
-	if _, err := tx.Exec(ctx, "TRUNCATE TABLE user"); err != nil {
-		return fmt.Errorf("truncate user: %w", err)
+	if _, err := tx.Exec(ctx, "TRUNCATE TABLE users"); err != nil {
+		return fmt.Errorf("truncate users: %w", err)
 	}
 
 	_, err = tx.CopyFrom(

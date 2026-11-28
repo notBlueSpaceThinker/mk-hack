@@ -231,15 +231,63 @@ func (c *MLClient) FetchSubmissionCSV(ctx context.Context) ([]byte, error) {
 	return data, nil
 }
 
-// GetFile satisfies services.MLIntegration by fetching the latest submission.csv payload.
-func (c *MLClient) GetFile() {
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-
+// GetFile satisfies usecases.MLIntegration by fetching the latest submission.csv payload.
+func (c *MLClient) GetFile(ctx context.Context) ([]byte, error) {
 	data, err := c.FetchSubmissionCSV(ctx)
 	c.LastSubmissionCSV = data
 	c.LastErr = err
 	if err == nil && c.SubmissionOutPath != "" {
-		c.LastErr = os.WriteFile(c.SubmissionOutPath, data, 0o644)
+		if writeErr := os.WriteFile(c.SubmissionOutPath, data, 0o644); writeErr != nil {
+			c.LastErr = writeErr
+			return nil, writeErr
+		}
 	}
+	return data, err
+}
+
+func (c *MLClient) doRawGET(ctx context.Context, pathWithQuery string) (json.RawMessage, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.BaseURL+pathWithQuery, nil)
+	if err != nil {
+		return nil, fmt.Errorf("build request GET %s: %w", pathWithQuery, err)
+	}
+	req.Header.Set("Accept", "application/json")
+
+	resp, err := c.HTTPClient.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("request GET %s: %w", pathWithQuery, err)
+	}
+	defer resp.Body.Close()
+
+	data, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("read response GET %s: %w", pathWithQuery, err)
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return nil, fmt.Errorf("ml service GET %s returned %d: %s", pathWithQuery, resp.StatusCode, strings.TrimSpace(string(data)))
+	}
+	return json.RawMessage(data), nil
+}
+
+func (c *MLClient) GetAnalytics(ctx context.Context) (json.RawMessage, error) {
+	return c.doRawGET(ctx, "/api/v1/analytics")
+}
+
+func (c *MLClient) GetUsers(ctx context.Context, rawQuery string) (json.RawMessage, error) {
+	path := "/api/v1/users"
+	if strings.TrimSpace(rawQuery) != "" {
+		path += "?" + rawQuery
+	}
+	return c.doRawGET(ctx, path)
+}
+
+func (c *MLClient) GetRateCurve(ctx context.Context, rawQuery string) (json.RawMessage, error) {
+	path := "/api/v1/rate-curve"
+	if strings.TrimSpace(rawQuery) != "" {
+		path += "?" + rawQuery
+	}
+	return c.doRawGET(ctx, path)
+}
+
+func (c *MLClient) GetModels(ctx context.Context) (json.RawMessage, error) {
+	return c.doRawGET(ctx, "/api/v1/models")
 }

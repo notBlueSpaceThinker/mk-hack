@@ -16,7 +16,6 @@ RUN apk add --no-cache ca-certificates
 
 COPY --from=build /cashback /app/cashback
 COPY --from=build /app/migrations /app/migrations
-COPY --from=build /app/.env /app/.env
 
 EXPOSE 8080
 
